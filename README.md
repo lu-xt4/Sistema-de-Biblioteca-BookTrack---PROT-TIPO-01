@@ -15,241 +15,353 @@ O trabalho publicado é referente a uma atividade avaliativa do curso de Anális
 
 **5. João Vitor Pegado Autonamo | 12826133893@ulife.com.br (E-mail institucional)**
 
-## Sobre o projeto
 
-O BookTrack é um sistema de gerenciamento de biblioteca desenvolvido em Java, com o objetivo de facilitar e organizar o controle de livros, usuários, empréstimos e devoluções.
-
-Desenvolvido como uma aplicação de console, o sistema simula o funcionamento de uma biblioteca por meio de uma interface interativa, na qual diferentes tipos de usuários podem acessar funcionalidades específicas de acordo com suas permissões.
-
-A aplicação possui três perfis de acesso: **Bibliotecário, Cliente e Gerente**, cada um com responsabilidades e níveis de acesso distintos.
-
-O projeto foi desenvolvido aplicando conceitos de Programação Orientada a Objetos (POO), padrões de projeto (Design Patterns), estruturas de dados e lógica de programação.
-
-## Funcionalidades
-
-### 1. Gerenciamento de livros
-
-O sistema permite que os bibliotecários realizem o cadastro e o gerenciamento do catálogo da biblioteca.
-
-- Cadastro de novos livros.
-- Registro de código, título, autor e quantidade de exemplares.
-- Consulta ao catálogo de livros.
-- Verificação da disponibilidade de exemplares.
-- Controle da quantidade de livros disponíveis para empréstimo.
-- Identificação de livros indisponíveis.
-
-O sistema também possui seis livros previamente cadastrados para facilitar a utilização inicial.
-
-### 2. Gerenciamento de usuários
-
-O BookTrack possui controle de acesso baseado em três perfis:
-
-**Bibliotecário**
-- Realiza o cadastro de novos clientes.
-- Cria as credenciais de acesso dos clientes.
-- Gerencia o catálogo de livros.
-- Consulta a disponibilidade dos exemplares.
-- Registra empréstimos.
-- Registra devoluções.
-- Consulta os empréstimos registrados.
-
-**Cliente**
-- Acessa o sistema utilizando suas credenciais.
-- Consulta o catálogo de livros.
-- Verifica a disponibilidade dos exemplares.
-- Consulta seus empréstimos em andamento.
-- Consulta seu histórico de empréstimos e devoluções.
-
-**Gerente**
-- Consulta o catálogo de livros.
-- Consulta todos os empréstimos registrados.
-- Consulta as devoluções realizadas.
-- Visualiza os usuários cadastrados, incluindo funcionários e clientes.
-
-O gerente possui acesso direcionado ao acompanhamento e à consulta das informações administrativas, sem permissões para modificar os registros.
-
-### 3. Controle de empréstimos
-
-O BookTrack possui um sistema de empréstimos com regras específicas para garantir a organização e o controle dos exemplares.
-
-- Cada cliente pode manter até **2 livros emprestados simultaneamente**.
-- O prazo padrão de empréstimo é de **7 dias**.
-- Livros sem exemplares disponíveis não podem ser emprestados.
-- Cada empréstimo possui um identificador próprio.
-- Cada empréstimo é associado ao cliente e ao livro correspondente.
-- As datas de empréstimo e devolução prevista são geradas automaticamente.
-- O sistema permite consultar os empréstimos em andamento e os registros anteriores.
-
-### 4. Controle de devoluções
-
-O sistema permite que os bibliotecários registrem a devolução dos livros emprestados.
-
-Durante esse processo:
-
-- O sistema registra a data efetiva da devolução.
-- O status do empréstimo é atualizado.
-- A disponibilidade do exemplar é restaurada no catálogo.
-- O sistema identifica se a devolução ocorreu dentro ou fora do prazo.
-
-Os empréstimos podem apresentar três situações:
-
-- **EM ANDAMENTO:** livro ainda não devolvido.
-- **DEVOLVIDO NO PRAZO:** livro devolvido até a data prevista.
-- **DEVOLVIDO COM ATRASO:** livro devolvido após a data prevista.
-
-Não são aplicadas multas ou penalidades financeiras por atraso, e o sistema não possui funcionalidade de renovação de empréstimos.
-
-## Regras de negócio
-
-| Regra | Descrição |
-|---|---|
-| Limite de empréstimos | Máximo de 2 livros por cliente |
-| Prazo de empréstimo | 7 dias |
-| Disponibilidade | Não permite empréstimos de livros indisponíveis |
-| Devolução | Restaura a disponibilidade do exemplar |
-| Identificação | Cada empréstimo possui um identificador |
-| Atrasos | Identifica devoluções realizadas após o prazo |
-| Multas | Não são aplicadas |
-| Renovação | Não disponível |
-
-## Arquitetura e organização do sistema
-
-O BookTrack foi estruturado utilizando classes com responsabilidades específicas, buscando separar a representação dos dados, as regras de negócio, o armazenamento das informações e a interação com os usuários.
-
-A organização principal do sistema é composta por:
-
-| Classe | Responsabilidade |
-|---|---|
-| Livro | Representa os livros cadastrados na biblioteca |
-| Cliente | Representa os clientes e suas credenciais |
-| Emprestimo | Armazena os dados e a situação dos empréstimos |
-| EmprestimoFactory | Responsável pela criação dos objetos de empréstimo |
-| CatalogoLivros | Gerencia o armazenamento e a busca de livros |
-| CadastroClientes | Gerencia o cadastro, a busca e a autenticação de clientes |
-| RegistroEmprestimos | Gerencia os registros e as consultas de empréstimos |
-| SistemaBiblioteca | Coordena os subsistemas e centraliza as regras de negócio |
-| Menus | Controla a interação com os usuários e apresenta as funcionalidades |
-| Main | Inicializa a aplicação |
-
-## Padrões de projeto (Design Patterns)
-
-Um dos aspectos importantes do BookTrack é a aplicação de três padrões de projeto, utilizados para organizar a arquitetura e facilitar a manutenção do código.
-
-### 1. Singleton — Padrão Criacional
-
-Implementado na classe `SistemaBiblioteca`.
-
-O padrão Singleton garante que exista apenas uma instância da classe responsável pelo gerenciamento central do sistema.
-
-Sua implementação utiliza:
-
-- Atributo estático para armazenar a instância.
-- Construtor privado, impedindo a criação de objetos externos.
-- Método `getInstancia()` para fornecer acesso à instância única.
-
-Dessa maneira, diferentes partes da aplicação utilizam o mesmo objeto de gerenciamento, mantendo o acesso centralizado aos dados e às regras de negócio.
-
-### 2. Facade (Fachada) — Padrão Estrutural
-
-Implementado também na classe `SistemaBiblioteca`.
-
-O padrão Facade fornece uma interface simplificada para acessar funcionalidades de diferentes componentes internos.
-
-No BookTrack, a classe `SistemaBiblioteca` funciona como uma fachada que coordena os seguintes subsistemas:
-
-- `CatalogoLivros`
-- `CadastroClientes`
-- `RegistroEmprestimos`
-- `EmprestimoFactory`
-
-Assim, a classe `Menus` não precisa acessar diretamente cada subsistema. Ela utiliza os métodos disponibilizados pela fachada, que centraliza a comunicação e a execução das regras de negócio.
-
-### 3. Factory (Fábrica) — Padrão Criacional
-
-Implementado na classe `EmprestimoFactory`.
-
-O padrão Factory tem como objetivo centralizar a criação de objetos, evitando que a lógica de instanciação fique espalhada pelo sistema.
-
-No BookTrack, a fábrica é responsável por criar novos objetos `Emprestimo`, recebendo as informações necessárias e calculando automaticamente:
-
-- A data atual do empréstimo.
-- A data prevista para devolução, considerando o prazo estabelecido.
-
-Dessa forma, a classe `SistemaBiblioteca` solicita a criação de um empréstimo à fábrica, que retorna o objeto devidamente inicializado.
-
-### Benefícios da utilização dos padrões
-
-A aplicação desses padrões contribui para:
-
-- Centralização do gerenciamento do sistema.
-- Simplificação da comunicação entre os componentes.
-- Separação das responsabilidades.
-- Organização da criação de objetos.
-- Maior facilidade de manutenção e compreensão do código.
-
-## Conceitos de Programação Orientada a Objetos
-
-Além dos padrões de projeto, o BookTrack aplica conceitos fundamentais da Programação Orientada a Objetos.
-
-**Encapsulamento**
-
-Os atributos das classes são declarados como privados (`private`), controlando o acesso às informações por meio de métodos públicos, como getters e setters.
-
-**Abstração**
-
-As principais entidades do domínio da biblioteca são representadas por classes próprias, como `Livro`, `Cliente` e `Emprestimo`, permitindo organizar suas características e comportamentos.
-
-**Composição e colaboração entre objetos**
-
-As classes trabalham em conjunto para executar as funcionalidades do sistema. A classe `SistemaBiblioteca`, por exemplo, mantém referências aos subsistemas que coordena.
-
-## Tecnologias e recursos utilizados
-
-- **Java:** linguagem de programação utilizada no desenvolvimento.
-- **Programação Orientada a Objetos (POO):** estruturação da aplicação por meio de classes e objetos.
-- **Scanner:** leitura de dados e interação com o usuário pelo console.
-- **LocalDate:** manipulação de datas e controle dos prazos de empréstimo.
-- **Arrays:** armazenamento e gerenciamento dos registros em memória.
-- **Estruturas condicionais:** validação de regras e controle das decisões.
-- **Estruturas de repetição:** gerenciamento dos menus e fluxos de execução.
-- **Switch/Case:** direcionamento das opções selecionadas pelos usuários.
-
-## Características técnicas e limitações
-
-- Aplicação executada diretamente pelo terminal.
-- Interface interativa baseada em menus.
-- Autenticação de usuários por nome de usuário e senha.
-- Três perfis de acesso com permissões distintas.
-- Organização do código em classes.
-- Aplicação dos padrões Singleton, Facade e Factory.
-- Armazenamento dos dados por meio de arrays tradicionais.
-- Capacidade de até 100 livros, 100 clientes e 100 empréstimos.
-- Cadastro de seis livros iniciais.
-- Controle automático das datas de empréstimo e devolução.
-
-**Armazenamento:** os dados são mantidos em memória durante a execução do programa. Não existe integração com banco de dados ou mecanismo de persistência externa. Portanto, os registros criados durante a execução são perdidos quando a aplicação é encerrada.
-
-## Objetivos acadêmicos
-
-O desenvolvimento do BookTrack tem como objetivo consolidar conhecimentos adquiridos durante a formação em Análise e Desenvolvimento de Sistemas, especialmente nas áreas de:
-
-- Lógica de programação.
-- Programação Orientada a Objetos.
-- Padrões de projeto (Design Patterns).
-- Organização e arquitetura de software.
-- Estruturas de dados.
-- Manipulação de informações.
-- Aplicação de regras de negócio.
-- Desenvolvimento de aplicações interativas.
-
-## Considerações finais
-
-O BookTrack representa uma aplicação prática dos conceitos de desenvolvimento de software, simulando um ambiente de gerenciamento de biblioteca.
-
-Através de sua implementação, foi possível aplicar conceitos de orientação a objetos e padrões de projeto, demonstrando como diferentes componentes podem trabalhar em conjunto para construir uma solução organizada e funcional.
-
-O projeto também proporciona experiência na modelagem de entidades, separação de responsabilidades, gerenciamento de dados e desenvolvimento de regras de negócio utilizando Java.
+**Sumário**
+
+- [O que é o projeto](#o-que-é-o-projeto)
+- [Problema que o projeto resolve](#problema-que-o-projeto-resolve)
+- [Principais funcionalidades](#principais-funcionalidades)
+- [Tecnologias utilizadas](#tecnologias-utilizadas)
+- [Requisitos necessários para execução](#requisitos-necessários-para-execução)
+- [Como baixar ou clonar o projeto](#como-baixar-ou-clonar-o-projeto)
+- [Como instalar as dependências](#como-instalar-as-dependências)
+- [Como configurar o banco de dados](#como-configurar-o-banco-de-dados)
+- [Como criar ou importar a estrutura do banco](#como-criar-ou-importar-a-estrutura-do-banco)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Como compilar e executar a aplicação](#como-compilar-e-executar-a-aplicação)
+- [Credenciais de teste](#credenciais-de-teste)
+- [Como testar as principais funcionalidades](#como-testar-as-principais-funcionalidades)
+- [Configurações adicionais necessárias](#configurações-adicionais-necessárias)
+- [Estrutura geral do projeto](#estrutura-geral-do-projeto)
+- [Solução de problemas](#solução-de-problemas)
+- [Limitações conhecidas](#limitações-conhecidas)
 
 ---
 
-**Projeto acadêmico desenvolvido em Java — Análise e Desenvolvimento de Sistemas.**
+## O que é o projeto
+
+O **BookTrack** é um sistema de gerenciamento de biblioteca feito em **Java**, executado no terminal (aplicação de console). Ele registra livros, clientes, empréstimos e devoluções. Cada pessoa acessa apenas o que o seu perfil permite (bibliotecário, cliente ou gerente), e **os dados ficam gravados em um banco SQLite**, então continuam lá quando o programa é fechado e aberto de novo.
+
+Foi desenvolvido por uma equipe do curso de Análise e Desenvolvimento de Sistemas, na UC Projeto e Engenharia de Software (Projeto A3), aplicando Programação Orientada a Objetos, padrões de projeto e integração com banco de dados via JDBC.
+
+---
+
+## Problema que o projeto resolve
+
+Controlar empréstimos de livros em papel ou em planilhas costuma dar errado: o exemplar sai e o estoque não muda, ninguém sabe quantos livros uma pessoa já pegou, o prazo de devolução é calculado de cabeça e não sobra um histórico confiável.
+
+O BookTrack resolve isso ao calcular o prazo automaticamente, limitar quantos livros cada cliente pode ter, atualizar o estoque a cada empréstimo e devolução, identificar devoluções com atraso e guardar o histórico de tudo no banco de dados.
+
+---
+
+## Principais funcionalidades
+
+O BookTrack tem **três perfis de acesso**, cada um com o seu próprio menu:
+
+| Perfil | O que pode fazer |
+|---|---|
+| **Bibliotecário** | Cadastrar livros e clientes, consultar catálogo e disponibilidade, registrar empréstimos e devoluções, consultar empréstimos |
+| **Cliente** | Consultar catálogo e disponibilidade, ver seus empréstimos em andamento e seu histórico |
+| **Gerente** | Apenas consulta: catálogo, empréstimos, devoluções e usuários cadastrados (não altera nada) |
+
+### Regras de negócio
+
+- Cada cliente pode ter **até 2 livros emprestados** ao mesmo tempo.
+- O prazo de empréstimo é de **7 dias**, e as datas são calculadas automaticamente.
+- Livro sem exemplares disponíveis **não pode ser emprestado**.
+- Na devolução, o sistema registra a data, repõe o exemplar no estoque e informa se a devolução foi **no prazo** ou **com atraso**.
+- Não há multas nem renovação de empréstimos.
+- Capacidade: até 100 livros, 100 clientes e 100 empréstimos.
+
+Um empréstimo pode estar em uma destas situações: `EM ANDAMENTO`, `DEVOLVIDO NO PRAZO` ou `DEVOLVIDO COM ATRASO`.
+
+Na primeira execução, o sistema já cadastra **6 livros** de exemplo para facilitar o uso.
+
+---
+
+## Tecnologias utilizadas
+
+| Tecnologia | Uso |
+|---|---|
+| **Java 11+** | Linguagem de programação |
+| **SQLite** | Banco de dados local, em um único arquivo (`booktrack.db`) |
+| **JDBC** (driver `xerial/sqlite-jdbc`) | Integração entre a aplicação e o banco |
+| **`java.time.LocalDate`** | Datas de empréstimo, prazo e devolução |
+| **`java.util.Scanner`** | Interação com o usuário no terminal |
+| **Padrões de projeto** | Singleton, Facade e Factory |
+| **Git e GitHub** | Controle de versões e hospedagem do código |
+
+O projeto **não usa Maven nem Gradle** e não tem framework de interface. A única dependência externa é o driver SQLite JDBC.
+
+---
+
+## Requisitos necessários para execução
+
+| Item | Versão | Como conferir |
+|---|---|---|
+| **JDK** (Java Development Kit) | 11 ou superior | `java -version` e `javac -version` |
+| **Driver SQLite JDBC** | `sqlite-jdbc-3.54.1.0.jar` (ou versão compatível) | Deve estar na pasta `lib/` |
+| **Git** (para clonar) | Qualquer versão recente | `git --version` |
+
+Os dois comandos de versão do Java precisam responder. Se o `javac` não for encontrado, é provável que apenas o JRE esteja instalado, e será necessário instalar o JDK.
+
+Não é preciso instalar o SQLite separadamente: o driver já traz o SQLite embutido. Também **não há chaves de API, contas ou servidores** envolvidos.
+
+*(Opcional)* **VS Code** com a extensão **Extension Pack for Java**, caso prefira executar pelo editor.
+
+---
+
+## Como baixar ou clonar o projeto
+
+**Opção 1: clonar com Git** (substitua pelo endereço do repositório):
+
+```bash
+git clone https://github.com/<usuario>/<repositorio>.git
+cd <repositorio>
+```
+
+**Opção 2: baixar o ZIP.** No GitHub, clique em **Code → Download ZIP**, extraia o arquivo e abra um terminal dentro da pasta extraída.
+
+Daqui em diante, **todos os comandos devem ser executados na raiz do projeto**, a pasta que contém o `Main.java`.
+
+---
+
+## Como instalar as dependências
+
+A única dependência do projeto é o driver SQLite JDBC. Não há `npm`, `pip`, Maven ou Gradle.
+
+### 1. Confira a estrutura de pastas
+
+Depois de baixar, você deve ver algo assim:
+
+```text
+Biblioteca/
+├── lib/
+│   └── sqlite-jdbc-3.54.1.0.jar
+└── Main.java
+```
+
+### 2. Instale a dependência: o driver SQLite JDBC
+
+O repositório já deve trazer o `.jar` dentro de `lib/`, e nesse caso **não é preciso instalar mais nada**. Se a pasta `lib/` não existir ou estiver sem o arquivo, faça assim:
+
+1. Crie a pasta `lib` na raiz do projeto, ao lado do `Main.java`.
+2. Baixe o arquivo **`sqlite-jdbc-3.54.1.0.jar`** (ou outra versão compatível do `xerial/sqlite-jdbc`) na página de releases do [xerial/sqlite-jdbc](https://github.com/xerial/sqlite-jdbc/releases) ou no [Maven Central](https://central.sonatype.com/artifact/org.xerial/sqlite-jdbc).
+3. Salve o arquivo dentro de `lib/`.
+
+Pontos de atenção:
+
+- Baixe o `.jar` **completo**, com cerca de 13 a 14 MB.
+- **Não** use as versões `-sources.jar`, `-javadoc.jar` ou `-without-natives.jar` isoladamente.
+- **Não extraia** o conteúdo do `.jar`. Ele deve permanecer como um arquivo único.
+
+### 3. Compile o projeto
+
+```bash
+javac -encoding UTF-8 -d out -cp "lib/*" Main.java
+```
+
+Isso gera os arquivos compilados na pasta `out/`. Se o comando terminar sem mensagens, deu certo.
+
+---
+
+## Como configurar o banco de dados
+
+O BookTrack usa **SQLite**, um banco que vive em um único arquivo e não precisa de servidor, usuário ou senha de banco.
+
+**Não é preciso fazer nenhuma configuração.** Na primeira execução, a própria aplicação:
+
+1. cria o arquivo `booktrack.db` na pasta atual;
+2. cria as tabelas `livros`, `clientes` e `emprestimos`, caso não existam;
+3. cadastra os 6 livros iniciais (somente quando o banco ainda não tem nenhum livro).
+
+---
+
+## Como criar ou importar a estrutura do banco
+
+**Criar:** a aplicação cria a estrutura sozinha na primeira execução (veja acima). Não é necessário rodar nenhum script.
+
+**Criar manualmente (opcional):** este é o script equivalente ao que a aplicação executa. Salve-o como `schema.sql` e rode com o programa `sqlite3`:
+
+```sql
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS livros (
+    codigo     INTEGER PRIMARY KEY,
+    titulo     TEXT    NOT NULL,
+    autor      TEXT    NOT NULL,
+    quantidade INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clientes (
+    id            INTEGER PRIMARY KEY,
+    nome_completo TEXT NOT NULL,
+    usuario       TEXT NOT NULL UNIQUE,
+    senha         TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS emprestimos (
+    id              INTEGER PRIMARY KEY,
+    id_cliente      INTEGER NOT NULL,
+    codigo_livro    INTEGER NOT NULL,
+    data_emprestimo TEXT    NOT NULL,
+    data_prevista   TEXT    NOT NULL,
+    data_devolucao  TEXT,
+    situacao        TEXT    NOT NULL,
+    FOREIGN KEY (id_cliente)   REFERENCES clientes(id),
+    FOREIGN KEY (codigo_livro) REFERENCES livros(codigo)
+);
+```
+
+```bash
+sqlite3 booktrack.db < schema.sql
+```
+
+As datas são gravadas como texto no formato `AAAA-MM-DD`, e a situação do empréstimo assume `EM ANDAMENTO`, `DEVOLVIDO NO PRAZO` ou `DEVOLVIDO COM ATRASO`.
+
+**Importar um banco existente:** com o programa fechado, copie o arquivo `.db` para a raiz do projeto (a pasta do `Main.java`) com o nome `booktrack.db`. Na próxima execução, o sistema usa os dados desse arquivo.
+
+**Recomeçar do zero:** feche o programa e apague o arquivo `booktrack.db`. Na próxima execução ele será recriado com os 6 livros iniciais. Para fazer backup, basta copiar o arquivo.
+
+---
+
+## Variáveis de ambiente
+
+**Não há nenhuma.** O projeto não usa `.env`, chaves de API nem arquivos de configuração. O único recurso externo é o arquivo `booktrack.db`, criado na pasta de onde o programa é executado.
+
+---
+
+## Como compilar e executar a aplicação
+
+Com o projeto compilado (passo 3 da instalação), execute:
+
+```bash
+# Linux / macOS (o separador do classpath é ":")
+java -cp "out:lib/*" Main
+
+# Windows (o separador do classpath é ";")
+java -cp "out;lib/*" Main
+```
+
+O menu inicial aparece no terminal. Para encerrar, escolha **2. Encerrar sistema**.
+
+> **Importante:** execute sempre a partir da raiz do projeto. O `booktrack.db` é criado e lido na pasta em que o comando é executado. Se o programa for iniciado de outro local, um banco novo e vazio será criado ali, e os dados anteriores parecerão ter desaparecido.
+
+### Executar pelo VS Code
+
+1. Instale o **JDK 11+** e a extensão **Extension Pack for Java**.
+2. Abra a pasta do projeto no VS Code (**File → Open Folder**).
+3. Confirme que o `.jar` está em `lib/`. A extensão normalmente o reconhece sozinha. Caso contrário, abra o painel **Java Projects**, localize **Referenced Libraries** e clique em `+` para adicioná-lo.
+4. Abra o `Main.java` e clique em **Run** acima do método `main`.
+
+### Modo de desenvolvimento, produção e testes
+
+O BookTrack é uma aplicação de console simples, por isso **não há distinção entre modo de desenvolvimento e produção**: existe um único modo de execução, o descrito acima. O projeto **não possui testes automatizados**. A verificação é manual, pelo roteiro da seção "Como testar as principais funcionalidades".
+
+---
+
+## Credenciais de teste
+
+### Funcionários
+
+As contas dos funcionários já existem no sistema:
+
+| Perfil | Usuário | Senha |
+|---|---|---|
+| Gerente | `gerente01` | `gerente123` |
+| Bibliotecário 1 | `bibliotecario01` | `biblio123` |
+| Bibliotecário 2 | `bibliotecario02` | `biblio456` |
+
+### Clientes
+
+Os clientes **não existem no início**. Entre como bibliotecário, escolha **2. Cadastrar cliente** e informe nome, usuário e senha (por exemplo, `maria` / `123`). O sistema mostra as credenciais para entregar à pessoa, e a partir daí ela entra com o perfil de cliente.
+
+---
+
+## Como testar as principais funcionalidades
+
+Um roteiro manual de cerca de cinco minutos, que passa pelos três perfis:
+
+1. **Entrar como bibliotecário.** Escolha **1. Entrar** e use `bibliotecario01` / `biblio123`.
+2. **Cadastrar um cliente.** Opção **2. Cadastrar cliente**. Anote o usuário e a senha.
+3. **Registrar um empréstimo.** Opção **5. Registrar empréstimo**: informe o ID do cliente (o primeiro cliente tem ID `1`) e o código do livro (por exemplo, `1`). O sistema mostra o número do empréstimo e a data limite de devolução (7 dias).
+4. **Conferir o estoque.** Opção **4. Consultar disponibilidade de livros**: a quantidade do livro diminuiu em uma unidade.
+5. **Testar o limite de 2 livros.** Registre um segundo empréstimo para o mesmo cliente e tente um terceiro. O sistema deve recusar com a mensagem de limite máximo.
+6. **Testar livro indisponível.** O livro de código `3` tem apenas 1 exemplar. Empreste-o e tente emprestar de novo: o sistema deve informar que não há exemplares.
+7. **Registrar uma devolução.** Opção **6. Registrar devolução**: informe o número do empréstimo. O sistema mostra a data e a situação (`DEVOLVIDO NO PRAZO`). Consulte a disponibilidade de novo e veja o estoque restaurado.
+8. **Conferir a persistência.** Saia (opção **8. Sair** e depois **2. Encerrar sistema**), execute o programa de novo e consulte os empréstimos: os dados continuam lá.
+9. **Entrar como cliente.** Use o usuário e a senha do cliente. Confira **3. Consultar meus empréstimos** e **4. Consultar meu histórico**.
+10. **Entrar como gerente.** Use `gerente01` / `gerente123`. Confira empréstimos, devoluções e usuários cadastrados. O menu do gerente não tem nenhuma opção que altere dados.
+
+### Testando uma devolução com atraso (opcional)
+
+A situação `DEVOLVIDO COM ATRASO` só ocorre depois de 7 dias. Para vê-la sem esperar, com o programa **fechado** e o `sqlite3` instalado, antecipe a data prevista de um empréstimo em andamento (troque o `1` pelo número do empréstimo) e abra o sistema de novo:
+
+```bash
+sqlite3 booktrack.db "UPDATE emprestimos SET data_prevista = '2020-01-01' WHERE id = 1;"
+```
+
+Ao registrar a devolução desse empréstimo, a situação será `DEVOLVIDO COM ATRASO`.
+
+---
+
+## Configurações adicionais necessárias
+
+Nenhuma é obrigatória para rodar o sistema. Estas informações podem ser úteis:
+
+- **Local do banco de dados.** Fixo em `booktrack.db`, na pasta de execução.
+- **Codificação dos caracteres.** O código-fonte está em UTF-8, e por isso o comando de compilação usa `-encoding UTF-8`.
+- **Regras de empréstimo.** O limite de 2 livros e o prazo de 7 dias ficam nos atributos `limiteLivrosPorCliente` e `prazoDias` da classe `SistemaBiblioteca`, no `Main.java`. Depois de alterar, compile de novo.
+
+---
+
+## Estrutura geral do projeto
+
+```text
+Biblioteca/
+├── Main.java                       Código-fonte (todas as classes)
+├── lib/
+│   └── sqlite-jdbc-3.54.1.0.jar    Driver do banco (única dependência)
+├── out/                            Arquivos compilados (gerada na compilação)
+└── booktrack.db                    Banco de dados (gerado na primeira execução)
+```
+
+### Classes do `Main.java`
+
+| Classe | Responsabilidade |
+|---|---|
+| `Livro`, `Cliente`, `Emprestimo` | Representam os dados do domínio |
+| `EmprestimoFactory` | Cria os empréstimos e calcula as datas (padrão **Factory**) |
+| `CatalogoLivros`, `CadastroClientes`, `RegistroEmprestimos` | Guardam e buscam os dados em memória |
+| `BancoDados` | Persistência no SQLite via JDBC, com transações |
+| `SistemaBiblioteca` | Coordena os subsistemas e concentra as regras de negócio (padrões **Singleton** e **Facade**) |
+| `Menus` | Interação com o usuário no console |
+| `Main` | Ponto de entrada da aplicação |
+
+---
+
+## Solução de problemas
+
+| Sintoma | Causa provável e solução |
+|---|---|
+| `No suitable driver found for jdbc:sqlite:...` ou `ClassNotFoundException: org.sqlite.JDBC` | O `.jar` não está no classpath. Confira se ele está em `lib/` e se o comando usa `-cp "out:lib/*"` (Linux/macOS) ou `-cp "out;lib/*"` (Windows). |
+| Erro de classe não encontrada logo ao iniciar | Confira o separador do classpath (`:` no Linux/macOS, `;` no Windows) e se o projeto foi compilado (existe a pasta `out/`). |
+| Erro ao carregar a biblioteca nativa do SQLite | Possivelmente foi baixado o `-without-natives.jar` ou o `.jar` foi extraído. Use o `.jar` completo, sem extrair. |
+| `javac` não é reconhecido | Apenas o JRE está instalado, ou o JDK não está no `PATH`. Instale o JDK e reabra o terminal. |
+| Os dados "sumiram" | O programa foi executado a partir de outra pasta e um novo `booktrack.db` foi criado. Execute sempre a partir da raiz do projeto. |
+| `Não foi possível iniciar o banco de dados` | A pasta não permite escrita, ou o `booktrack.db` está corrompido. Verifique as permissões ou apague o arquivo e tente novamente. |
+| Acentos aparecem trocados no terminal do Windows | Execute `chcp 65001` antes de rodar o programa. É só uma questão de exibição. |
+| O terminal do Windows reclama de `lib/*` | Mantenha as aspas no argumento: `-cp "out;lib/*"`. |
+
+---
+
+## Limitações conhecidas
+
+Por se tratar de um projeto acadêmico, existem algumas simplificações:
+
+- As **senhas são armazenadas em texto puro** no banco, sem criptografia ou hash. Isso não é adequado para um sistema em produção.
+- As **contas dos funcionários são fixas no código**.
+- Cada tipo de registro tem limite de **100 itens**.
+- Não há multas, renovação de empréstimos nem reservas.
+- A interface é exclusivamente de console, para um usuário por vez.
+- Não há testes automatizados.
