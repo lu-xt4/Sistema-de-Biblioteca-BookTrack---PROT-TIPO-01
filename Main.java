@@ -2,6 +2,253 @@
 import java.time.LocalDate;
 //Importamos a biblioteca Scanner para que o usuário possa interagir com o sistema
 import java.util.Scanner;
+import java.util.ArrayList;
+import java.util.List;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+
+// ------------------------- BANCO DE DADOS SQLITE -------------------------
+// Esta classe cuida somente da persistência. Os menus e as regras do sistema
+// continuam na classe SistemaBiblioteca.
+// O arquivo booktrack.db é criado automaticamente na pasta do projeto.
+class BancoDados {
+
+    // Endereço de conexão JDBC apontando para o arquivo local do SQLite
+    private static final String URL = "jdbc:sqlite:booktrack.db";
+
+    // Abre uma nova conexão com o banco de dados e ativa as chaves estrangeiras
+    // (o SQLite vem com foreign keys desativadas por padrão a cada conexão)
+    private static Connection conectar() throws SQLException {
+        Connection conexao = DriverManager.getConnection(URL);
+        try (Statement stmt = conexao.createStatement()) {
+            stmt.execute("PRAGMA foreign_keys = ON");
+        }
+        return conexao;
+    }
+
+    // Cria as tabelas no banco caso elas ainda não existam (primeira execução)
+    public static void inicializar() throws SQLException {
+        // try-with-resources garante que a conexão e o Statement sejam fechados ao final
+        try (Connection conexao = conectar();
+             Statement stmt = conexao.createStatement()) {
+
+            // Tabela de livros: código como chave primária (único)
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS livros (" +
+                "codigo INTEGER PRIMARY KEY, titulo TEXT NOT NULL, " +
+                "autor TEXT NOT NULL, quantidade INTEGER NOT NULL)"
+            );
+
+            // Tabela de clientes: usuario tem restrição UNIQUE para não permitir login repetido
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS clientes (" +
+                "id INTEGER PRIMARY KEY, nome_completo TEXT NOT NULL, " +
+                "usuario TEXT NOT NULL UNIQUE, senha TEXT NOT NULL)"
+            );
+
+            // Tabela de empréstimos: relaciona cliente e livro usando chaves estrangeiras (FOREIGN KEY)
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS emprestimos (" +
+                "id INTEGER PRIMARY KEY, id_cliente INTEGER NOT NULL, " +
+                "codigo_livro INTEGER NOT NULL, data_emprestimo TEXT NOT NULL, " +
+                "data_prevista TEXT NOT NULL, data_devolucao TEXT, situacao TEXT NOT NULL, " +
+                "FOREIGN KEY (id_cliente) REFERENCES clientes(id), " +
+                "FOREIGN KEY (codigo_livro) REFERENCES livros(codigo))"
+            );
+        }
+    }
+
+    // Busca todos os livros salvos no banco, ordenados pelo código, e devolve em uma lista
+    public static List<Livro> listarLivros() throws SQLException {
+        List<Livro> lista = new ArrayList<>();
+        String sql = "SELECT codigo, titulo, autor, quantidade FROM livros ORDER BY codigo";
+        try (Connection c = conectar();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            // Percorre cada linha retornada pelo banco e transforma em um objeto Livro
+            while (rs.next()) {
+                lista.add(new Livro(rs.getInt("codigo"), rs.getString("titulo"),
+                        rs.getString("autor"), rs.getInt("quantidade")));
+            }
+        }
+        return lista;
+    }
+
+    // Busca todos os clientes salvos no banco, ordenados pelo ID, e devolve em uma lista
+    public static List<Cliente> listarClientes() throws SQLException {
+        List<Cliente> lista = new ArrayList<>();
+        String sql = "SELECT id, nome_completo, usuario, senha FROM clientes ORDER BY id";
+        try (Connection c = conectar();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            // Percorre cada linha retornada e transforma em um objeto Cliente
+            while (rs.next()) {
+                lista.add(new Cliente(rs.getInt("id"), rs.getString("nome_completo"),
+                        rs.getString("usuario"), rs.getString("senha")));
+            }
+        }
+        return lista;
+    }
+
+    // Busca todos os empréstimos salvos no banco e converte as datas de texto (String) para LocalDate
+    public static List<Emprestimo> listarEmprestimos() throws SQLException {
+        List<Emprestimo> lista = new ArrayList<>();
+        String sql = "SELECT id, id_cliente, codigo_livro, data_emprestimo, " +
+                "data_prevista, data_devolucao, situacao FROM emprestimos ORDER BY id";
+        try (Connection c = conectar();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Emprestimo e = new Emprestimo(
+                        rs.getInt("id"),
+                        rs.getInt("id_cliente"),
+                        rs.getInt("codigo_livro"),
+                        LocalDate.parse(rs.getString("data_emprestimo")),
+                        LocalDate.parse(rs.getString("data_prevista"))
+                );
+                // Se data_devolucao estiver vazia (null) no banco, mantém null; senão, converte para LocalDate
+                String devolucao = rs.getString("data_devolucao");
+                e.setDataDevolucao(devolucao == null ? null : LocalDate.parse(devolucao));
+                e.setSituacao(rs.getString("situacao"));
+                lista.add(e);
+            }
+        }
+        return lista;
+    }
+
+    // Calcula o próximo ID disponível para cadastrar um novo cliente
+    public static int proximoIdCliente() throws SQLException {
+        return proximoId("clientes");
+    }
+
+    // Calcula o próximo ID disponível para registrar um novo empréstimo
+    public static int proximoIdEmprestimo() throws SQLException {
+        return proximoId("emprestimos");
+    }
+
+    // Pega o maior ID atual da tabela e soma 1 (se a tabela estiver vazia, COALESCE retorna 0 + 1 = 1)
+    private static int proximoId(String tabela) throws SQLException {
+        // O nome da tabela vem apenas dos dois métodos internos acima.
+        String sql = "SELECT COALESCE(MAX(id), 0) + 1 AS proximo FROM " + tabela;
+        try (Connection c = conectar();
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getInt("proximo") : 1;
+        }
+    }
+
+    // Insere um novo livro no banco de dados usando PreparedStatement (evita SQL Injection)
+    public static void salvarLivro(Livro livro) throws SQLException {
+        String sql = "INSERT INTO livros (codigo, titulo, autor, quantidade) VALUES (?, ?, ?, ?)";
+        try (Connection c = conectar();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            // Substitui cada "?" pelos valores reais do objeto Livro
+            ps.setInt(1, livro.getCodigo());
+            ps.setString(2, livro.getTitulo());
+            ps.setString(3, livro.getAutor());
+            ps.setInt(4, livro.getQuantidade());
+            ps.executeUpdate();
+        }
+    }
+
+    // Insere um novo cliente no banco de dados
+    public static void salvarCliente(Cliente cliente) throws SQLException {
+        String sql = "INSERT INTO clientes (id, nome_completo, usuario, senha) VALUES (?, ?, ?, ?)";
+        try (Connection c = conectar();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            // Substitui cada "?" pelos dados do objeto Cliente
+            ps.setInt(1, cliente.getId());
+            ps.setString(2, cliente.getNomeCompleto());
+            ps.setString(3, cliente.getUsuario());
+            ps.setString(4, cliente.getSenha());
+            ps.executeUpdate();
+        }
+    }
+
+    // Empréstimo e baixa de estoque são gravados na mesma transação.
+    // Ou os dois funcionam, ou nenhum é salvo (evita descontar livro sem registrar o empréstimo).
+    public static void registrarEmprestimo(Emprestimo e, int novaQuantidade) throws SQLException {
+        String inserir = "INSERT INTO emprestimos " +
+                "(id, id_cliente, codigo_livro, data_emprestimo, data_prevista, data_devolucao, situacao) " +
+                "VALUES (?, ?, ?, ?, ?, NULL, ?)";
+        try (Connection c = conectar()) {
+            // Desliga o salvamento automático para controlar a transação manualmente
+            c.setAutoCommit(false);
+            try {
+                // Passo 1: Atualiza a quantidade disponível do livro no estoque
+                try (PreparedStatement estoque = c.prepareStatement(
+                        "UPDATE livros SET quantidade = ? WHERE codigo = ?")) {
+                    estoque.setInt(1, novaQuantidade);
+                    estoque.setInt(2, e.getCodigoLivro());
+                    estoque.executeUpdate();
+                }
+                // Passo 2: Insere o registro do empréstimo na tabela emprestimos
+                try (PreparedStatement ps = c.prepareStatement(inserir)) {
+                    ps.setInt(1, e.getId());
+                    ps.setInt(2, e.getIdCliente());
+                    ps.setInt(3, e.getCodigoLivro());
+                    ps.setString(4, e.getDataEmprestimo().toString());
+                    ps.setString(5, e.getDataPrevista().toString());
+                    ps.setString(6, e.getSituacao());
+                    ps.executeUpdate();
+                }
+                // Confirma e grava definitivamente as duas operações no banco
+                c.commit();
+            } catch (SQLException ex) {
+                // Se algo der errado no meio, desfaz tudo o que foi feito nessa transação
+                c.rollback();
+                throw ex;
+            } finally {
+                // Restaura o comportamento padrão da conexão
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    // Devolução e reposição de estoque também são gravadas na mesma transação.
+    public static void registrarDevolucao(Emprestimo e, LocalDate data, String situacao,
+                                           int novaQuantidade) throws SQLException {
+        try (Connection c = conectar()) {
+            // Inicia a transação manual
+            c.setAutoCommit(false);
+            try {
+                // Passo 1: Atualiza a data de devolução e a situação (apenas se ainda estiver EM ANDAMENTO)
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE emprestimos SET data_devolucao = ?, situacao = ? " +
+                        "WHERE id = ? AND situacao = 'EM ANDAMENTO'")) {
+                    ps.setString(1, data.toString());
+                    ps.setString(2, situacao);
+                    ps.setInt(3, e.getId());
+                    // Garante que exatamente 1 linha foi alterada
+                    if (ps.executeUpdate() != 1) {
+                        throw new SQLException("O empréstimo não está mais em andamento.");
+                    }
+                }
+                // Passo 2: Devolve 1 unidade ao estoque do livro na tabela livros
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE livros SET quantidade = ? WHERE codigo = ?")) {
+                    ps.setInt(1, novaQuantidade);
+                    ps.setInt(2, e.getCodigoLivro());
+                    ps.executeUpdate();
+                }
+                // Confirma e salva as duas alterações juntas no arquivo do banco
+                c.commit();
+            } catch (SQLException ex) {
+                // Desfaz as alterações em caso de falha
+                c.rollback();
+                throw ex;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+}
+
 
 //------------------------- CLASSE LIVRO ------------------------- 
 class Livro {
@@ -379,7 +626,32 @@ class SistemaBiblioteca {
 
     //SINGLETON: construtor private, ninguém de fora consegue fazer "new SistemaBiblioteca()"
     private SistemaBiblioteca() {
-        carregarLivrosIniciais();
+        try {
+            BancoDados.inicializar();
+            carregarDadosBanco();
+
+            // Os livros iniciais só são inseridos na primeira execução,
+            // quando o banco ainda não possui livros cadastrados.
+            if (catalogo.getTotal() == 0) {
+                carregarLivrosIniciais();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Não foi possível iniciar o banco de dados: " + e.getMessage(), e);
+        }
+    }
+
+    // Carrega para os subsistemas os dados que já estavam salvos no SQLite.
+    // Assim, os menus continuam usando os mesmos métodos e objetos de antes.
+    private void carregarDadosBanco() throws SQLException {
+        for (Livro livro : BancoDados.listarLivros()) {
+            catalogo.adicionar(livro);
+        }
+        for (Cliente cliente : BancoDados.listarClientes()) {
+            cadastroClientes.adicionar(cliente);
+        }
+        for (Emprestimo emprestimo : BancoDados.listarEmprestimos()) {
+            registroEmprestimos.adicionar(emprestimo);
+        }
     }
 
     //SINGLETON: cria a instância na primeira vez e depois sempre devolve a mesma
@@ -492,8 +764,14 @@ class SistemaBiblioteca {
             return "A quantidade deve ser maior que zero.";
         }
 
-        catalogo.adicionar(new Livro(codigo, titulo, autor, quantidade));
-        return null;
+        Livro novoLivro = new Livro(codigo, titulo, autor, quantidade);
+        try {
+            BancoDados.salvarLivro(novoLivro);
+            catalogo.adicionar(novoLivro);
+            return null;
+        } catch (SQLException e) {
+            return "Não foi possível salvar o livro no banco de dados: " + e.getMessage();
+        }
     }
 
     public String cadastrarCliente(String nomeCompleto, String usuario, String senha) {
@@ -504,10 +782,16 @@ class SistemaBiblioteca {
             return "O usuário '" + usuario + "' já está em uso.";
         }
 
-        //O id do cliente é gerado automaticamente: 1, 2, 3...
-        int novoId = cadastroClientes.getTotal() + 1;
-        cadastroClientes.adicionar(new Cliente(novoId, nomeCompleto, usuario, senha));
-        return null;
+        //O ID é gerado com base nos registros já salvos no banco.
+        try {
+            int novoId = BancoDados.proximoIdCliente();
+            Cliente novoCliente = new Cliente(novoId, nomeCompleto, usuario, senha);
+            BancoDados.salvarCliente(novoCliente);
+            cadastroClientes.adicionar(novoCliente);
+            return null;
+        } catch (SQLException e) {
+            return "Não foi possível salvar o cliente no banco de dados: " + e.getMessage();
+        }
     }
 
     // ------------------------- EMPRÉSTIMO E DEVOLUÇÃO -------------------------
@@ -532,13 +816,19 @@ class SistemaBiblioteca {
         }
 
         //FACTORY: pedimos o empréstimo para a fábrica, que calcula as datas
-        int novoId = registroEmprestimos.getTotal() + 1;
-        Emprestimo novo = fabricaEmprestimos.criar(novoId, idCliente, codigoLivro, prazoDias);
-        registroEmprestimos.adicionar(novo);
+        try {
+            int novoId = BancoDados.proximoIdEmprestimo();
+            Emprestimo novo = fabricaEmprestimos.criar(novoId, idCliente, codigoLivro, prazoDias);
+            int novaQuantidade = livro.getQuantidade() - 1;
 
-        //Um exemplar saiu da biblioteca
-        livro.setQuantidade(livro.getQuantidade() - 1);
-        return null;
+            // O empréstimo e a baixa do estoque são salvos juntos no SQLite.
+            BancoDados.registrarEmprestimo(novo, novaQuantidade);
+            registroEmprestimos.adicionar(novo);
+            livro.setQuantidade(novaQuantidade);
+            return null;
+        } catch (SQLException e) {
+            return "Não foi possível registrar o empréstimo no banco de dados: " + e.getMessage();
+        }
     }
 
     public String registrarDevolucao(int idEmprestimo) {
@@ -552,17 +842,27 @@ class SistemaBiblioteca {
 
         //Registra a data de hoje e confere se passou do prazo
         LocalDate hoje = LocalDate.now();
-        emprestimo.setDataDevolucao(hoje);
+        String situacao;
         if (hoje.isAfter(emprestimo.getDataPrevista())) {
-            emprestimo.setSituacao("DEVOLVIDO COM ATRASO");
+            situacao = "DEVOLVIDO COM ATRASO";
         } else {
-            emprestimo.setSituacao("DEVOLVIDO NO PRAZO");
+            situacao = "DEVOLVIDO NO PRAZO";
         }
 
         //O exemplar voltou para a biblioteca
         Livro livro = catalogo.buscar(emprestimo.getCodigoLivro());
-        livro.setQuantidade(livro.getQuantidade() + 1);
-        return null;
+        int novaQuantidade = livro.getQuantidade() + 1;
+
+        try {
+            // A devolução e a reposição do estoque são salvas juntas no SQLite.
+            BancoDados.registrarDevolucao(emprestimo, hoje, situacao, novaQuantidade);
+            emprestimo.setDataDevolucao(hoje);
+            emprestimo.setSituacao(situacao);
+            livro.setQuantidade(novaQuantidade);
+            return null;
+        } catch (SQLException e) {
+            return "Não foi possível registrar a devolução no banco de dados: " + e.getMessage();
+        }
     }
 }
 
